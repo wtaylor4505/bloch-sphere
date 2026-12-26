@@ -1,0 +1,371 @@
+<html lang="en">
+
+<style>
+    html {
+        background-color: #000000;
+        color: #ffffff;
+    }
+
+    body {
+        margin: 0;
+    }
+</style>
+
+<script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.184.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.184.0/examples/jsm/",
+            "GUI": "https://cdn.jsdelivr.net/npm/lil-gui@0.21/+esm",
+            "mathjs": "https://esm.sh/mathjs"
+        }
+    }
+</script>
+
+<script type="module">
+    import * as THREE from 'three'
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+    import { FontLoader } from 'three/addons/loaders/FontLoader.js'
+    import { TextGeometry } from 'three/addons/geometries/TextGeometry.js'
+    import GUI from 'GUI'
+    import { create, all } from 'mathjs';
+
+    const math = create(all)
+
+    const expectationValue = [1,0,0]
+    const truncdp = 10
+
+    //Qubit class
+    //This class is to simulate how a qubit works while preserving the inherent qualities of quantum physics
+    //This class follows the no cloning theorem and adheres to superposition
+    //The basics of this class to be able to prepare, rotate and read a qubit allowing the
+    // information to be used to inform the bloch sphere model
+    class Qubit{
+        constructor(){
+            this.vector = math.matrix([[1],[0]])
+        }
+
+        resetQubit() {
+            this.vector = math.matrix([[1], [0]])
+        }
+
+    
+        rotateXGate(){
+
+        }
+
+        rotateYGate(){
+
+        }
+
+        rotate(roatetX, rotateY, rotateZ){
+
+        }
+
+        rotateZGate(){
+
+        }
+
+        pauliXGate(){
+
+        }
+
+        pauliYGate(){
+
+        }
+
+        pauliZGate(){
+
+        }
+
+        //  1          [ 1    1 ]
+        //  /sqr(2)    [ 1   -1 ]
+        hardamardGate(){
+            let root2 = math.sqrt(2)
+            root2 = math.divide(1, root2)
+            let hGate = math.multiply(root2 , [
+                [1, 1],
+                [1, -1]
+            ]);
+
+            this.vector = math.multiply(hGate, this.vector)
+        }
+
+        //  [ 1    0 ]
+        //  [ 0    i ]
+        sGate(){
+            let i = math.complex(0, 1);
+            let s = math.matrix([
+                [1,0],
+                [0, i]
+            ])
+
+            this.vector = math.multiply(s, this.vector)
+        }
+
+        //Inverse of the S gate
+        //  [ 1    0 ]
+        //  [ 0   -i ]
+        SDGate(){
+            let i = math.complex(0, -1);
+            let sd = math.matrix([
+                [1,0],
+                [0, i]
+            ])
+
+
+            this.vector = math.multiply(sd, this.vector)
+        }
+
+        //This method takes the basis state and find its expectation value for the z-axis
+        //Then uses a Hadamard gate to rotate into the |+> |-> axis along the x-axis
+        //Then applying the S gate to rotate into the |i> |i-> axis along the y-axis
+        //Finally then inverses all these gates due to the symmetry required by quantum gates to get back to the basis state for more processing
+        readQubit(){
+            //Measure in the base axis for the Z-axis expectation value
+            let baseAxis = this.vector.valueOf()
+            console.log(baseAxis)
+            let baseAxisProbability = math.square(math.abs(baseAxis[0][0]) - math.square(math.abs(baseAxis[1][0])))
+            // baseAxisProbability = baseAxisProbability * truncdp
+            // baseAxisProbability = Math.trunc(baseAxisProbability)
+            expectationValue[0] = baseAxisProbability
+
+            //Apply the Hardamard gate to rotate into the + - base
+            this.hardamardGate()
+            baseAxis = this.vector.valueOf()
+            console.log(baseAxis)
+            baseAxisProbability = math.square(math.abs(baseAxis[0][0]) - math.square(math.abs(baseAxis[1][0])))
+            // baseAxisProbability = baseAxisProbability * truncdp
+            // baseAxisProbability = Math.trunc(baseAxisProbability)
+            expectationValue[1] = baseAxisProbability
+            this.hardamardGate()
+
+            //Apply the S gate to get into the Y axis base
+            this.SDGate()
+            console.log(this.vector)
+            this.hardamardGate()
+            console.log(this.vector)
+            baseAxis = this.vector.valueOf()
+            baseAxisProbability = math.square(math.abs(baseAxis[0][0]) - math.square(math.abs(baseAxis[1][0])))
+            // baseAxisProbability = baseAxisProbability * truncdp
+            // baseAxisProbability = Math.trunc(baseAxisProbability)
+            expectationValue[2] = baseAxisProbability
+
+            //Reversing the operations to allow for more operations to be carried out
+            console.log(this.vector)
+            this.hardamardGate()
+            console.log(this.vector)
+            this.sGate()
+        
+
+            console.log(expectationValue)
+        }
+
+
+
+    }
+
+    const qubit = new Qubit()
+
+    const pivot = new THREE.Group()
+    const guiInfo =
+    {
+        viewDist: 20000,
+        visibleAxis: true,
+        visibleSphere: true,
+        zeroStateProbability : 1,
+        oneStateProbability : 0,
+        X: 0,
+        Y: 0,
+        Z: 0,
+        hardamard: function() {
+            qubit.hardamardGate()
+            qubit.readQubit()
+        },
+        sGate: function() {
+            qubit.sGate()
+            qubit.readQubit()
+        },
+        SDGate: function() {
+            qubit.SDGate()
+            qubit.readQubit()
+        },
+        PauliX: function() {
+            qubit.pauliXGate()
+            qubit.readQubit()
+        },
+        PauliY: function() {
+            qubit.pauliY()
+            qubit.readQubit()
+        },
+        PauliZ: function() {
+            qubit.pauliZGate()
+            qubit.readQubit()
+        },
+        rotate: function(){
+            qubit.rotate(rotateX, rotateY, rotateZ)
+            qubit.readQubit()
+        },
+        INIT: function(){
+            qubit.resetQubit()
+            qubit.readQubit()
+        }
+    }
+
+    //Adding in necessary constants for basic foundation of Three JS program
+
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, guiInfo.viewDist);
+    const scene = new THREE.Scene();
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const controls = new OrbitControls(camera, renderer.domElement);
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+
+    //Adding GUI controls
+    const gui = new GUI();
+    const miscelaneous = gui.addFolder('miscelaneous')
+    const values = gui.addFolder('values')
+    const rotation = gui.addFolder('rotation')
+    const gates = gui.addFolder('Quantum Gates')
+    //All axis
+    var xCube, yCube, zCube, sphere, vector, zeroStateController, oneStateController;
+    scene.add(pivot)
+
+    //Used for the lengths of the axis bars and how to translate them in the 3D space
+    const axisLength = 2000;
+
+    //establishing the sphere geometry of the documents
+    const geometry = new THREE.SphereGeometry(5, 32, 16);
+
+    init()
+    main();
+    animate();
+
+    function init() {
+        //Defining the axis lines with cubes
+        let cubeGeometry = new THREE.BoxGeometry(9, 9, axisLength);
+        let vectorGeometry = new THREE.BoxGeometry(10, 10, axisLength / 2 + 1)
+        let sphereGeometry = new THREE.SphereGeometry(axisLength/2, 32, 16);
+
+        //Defining all the colours for the axis
+        let redCubeMaterial = new THREE.MeshBasicMaterial({ color: "rgb(255,0,0)" });
+        let blueCubeMaterial = new THREE.MeshBasicMaterial({ color: "rgb(0,0,255)" });
+        let greenCubeMaterial = new THREE.MeshBasicMaterial({ color: "rgb(0,255,0)" });
+        let sphereMaterial = new THREE.MeshBasicMaterial({ color: "rgb(255,255,255)", wireframe: true })
+        let vectorMaterial = new THREE.MeshBasicMaterial({ color: "rgb(255,255,255)" })
+
+        //Making all the axis
+        xCube = new THREE.Mesh(cubeGeometry, blueCubeMaterial);
+        yCube = new THREE.Mesh(cubeGeometry, redCubeMaterial);
+        zCube = new THREE.Mesh(cubeGeometry, greenCubeMaterial);
+        sphere = new THREE.Mesh(sphereGeometry, sphereMaterial);
+        vector = new THREE.Mesh(vectorGeometry, vectorMaterial)
+
+        pivot.add(vector)
+
+
+        //Rotating the y and z axis
+        yCube.rotation.set(0, math.PI / 2, 0);
+        zCube.rotation.set(math.PI / 2, 0, 0);
+        vector.position.set(0, 0, 500)
+        pivot.rotation.set(-math.PI / 2, 0, 0)
+
+        scene.add(xCube);
+        scene.add(yCube);
+        scene.add(zCube);
+        scene.add(sphere)
+        //scene.add(vector)
+
+        // setting position to the furthest point away from 0,0,0
+        camera.position.set(1000, 0, 2000);
+        controls.update();
+
+        //Establishing size of the scene
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        //Where the main animating loop will take place
+        renderer.setAnimationLoop(animate);
+        //adding the scene to the webpage
+        document.body.appendChild(renderer.domElement);
+    }
+
+    function main() {
+        addEventListener('resize', onWindowResize, false)
+
+        gui.add(guiInfo, 'INIT')
+        miscelaneous.add(guiInfo, 'viewDist', 1, 30000, 10)
+        miscelaneous.add(guiInfo, 'visibleAxis')
+        miscelaneous.add(guiInfo, 'visibleSphere')
+        zeroStateController = values.add(guiInfo, 'zeroStateProbability', 0, 1)
+        oneStateController = values.add(guiInfo, 'oneStateProbability', 0, 1)
+        zeroStateController.disable()
+        oneStateController.disable()
+
+        gates.add(guiInfo, 'hardamard')
+        gates.add(guiInfo, 'sGate')
+        gates.add(guiInfo, 'SDGate')
+        gates.add(guiInfo, 'PauliX')
+        gates.add(guiInfo, 'PauliY')
+        gates.add(guiInfo, 'PauliZ')
+
+        rotation.add(guiInfo, 'X')
+        rotation.add(guiInfo, 'Y')
+        rotation.add(guiInfo, 'Z')
+        rotation.add(guiInfo, 'rotate')
+
+    }
+
+    function onMouseDown(event) {
+        mouse.set((event.clientX / renderer.domElement.clientWidth) * 2 - 1,
+            -(event.clientY / renderer.domElement.clientHeight) * 2 + 1)
+        raycaster.setFromCamera(mouse, camera);
+
+        let intersects = raycaster.intersectObjects(scene.children);
+
+    }
+
+    //Makes sure the appropriate data is in the lil-gui
+    function updateGUI() {
+        let controllers = gui.controllersRecursive();
+        for (let i = 0; i < controllers.length; i++) {
+            controllers[i].updateDisplay()
+        }
+    }
+    // Makes sure that the window is scaled to the size of the window
+    function onWindowResize() {
+
+        camera.aspect = window.innerWidth / window.innerHeight;
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        camera.updateProjectionMatrix();
+
+    }
+
+    function animate() {
+
+        //Updating gui elements to effect the scene
+        camera.far = guiInfo.viewDist;
+        xCube.visible = guiInfo.visibleAxis;
+        yCube.visible = guiInfo.visibleAxis;
+        zCube.visible = guiInfo.visibleAxis;
+        sphere.visible = guiInfo.visibleSphere
+
+        let expectationPoint = new THREE.Vector3(expectationValue[1],expectationValue[0],expectationValue[2])
+
+        pivot.lookAt(expectationPoint)
+
+        controls.update();
+        renderer.render(scene, camera);
+        camera.updateProjectionMatrix();
+
+    }
+
+</script>
+
+<head>
+    <meta charset="utf-8">
+    <title>Bloch Sphere</title>
+</head>
+
+<body>
+</body>
+
+</html>
